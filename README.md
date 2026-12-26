@@ -47,6 +47,6 @@ Le jeu n’a pas de mot de passe. Si vous l’exposez sur internet (Tailscale Fu
 - `game.js` : règles du jeu et joueur ordinateur, partagés par le serveur et le navigateur
 - `server.js` : serveur et sauvegarde des salles
 - `index.html` : interface (plateau, main, accueil)
-- `fonts/` : polices des trois thèmes (licence libre OFL)
+- `fonts/` : polices du jeu (licence libre OFL)
 - `firebase-rules.json` : règles de sécurité de la base Firebase
 - `Dockerfile` : image Docker

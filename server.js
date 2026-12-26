@@ -25,6 +25,10 @@ function handle(req, res) {
   const u = new URL(req.url, 'http://x'), parts = u.pathname.split('/').filter(Boolean);
   if (req.method === 'GET' && parts[0] !== 'api') {
     if (parts[0] === 'r' && /^[0-9a-f]+$/.test(parts[1] || '')) { res.writeHead(302, { Location: '/#r/' + parts[1] }); return res.end(); } // anciens liens
+    if (parts[0] === 'fonts' && /^[a-z0-9-]+\.woff2$/.test(parts[1] || '') && fs.existsSync(path.join(__dirname, 'fonts', parts[1]))) {
+      res.writeHead(200, { 'Content-Type': 'font/woff2', 'Cache-Control': 'max-age=31536000' });
+      return res.end(fs.readFileSync(path.join(__dirname, 'fonts', parts[1])));
+    }
     return parts[0] === 'game.js' ? file(res, 'game.js', 'text/javascript') : file(res, 'index.html', 'text/html');
   }
   if (req.method === 'POST' && parts[1] === 'new') {

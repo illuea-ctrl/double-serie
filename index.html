@@ -257,7 +257,7 @@ const LS={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,
 const colors=()=>{const rs=document.documentElement.style;[0,1].forEach(t=>{const c=mode==='home'?PAL[cc[t]][0]:S.col[t];rs.setProperty('--c'+t,c);rs.setProperty('--f'+t,fg(c))})};
 
 let entree=true,selI=-1,rxT=-1e9;
-const EMO=[['👏','Bravo'],['😱','Oh non'],['😂','Mort de rire'],['😭','En larmes'],['😡','Fâché'],['❤️','Cœur']];
+const EMO=[['👏','Bravo'],['😂','Mort de rire'],['😭','En larmes'],['😱','Oh non'],['😈','J’ai un plan'],['💪','Bien joué']];
 let mode,id,tok,live,S,solo,sel,err,key,prevHand,seen,wasMy,net,timer,botT,ac;
 let mute=LS.get('ds_mute')==='1',cn=2,cc=[0,1],pubs=null,miennes=[],note='',nom=LS.get('ds_nom')||'',adv=LS.get('ds_adv')==='net'?'net':'ordi',vis=LS.get('ds_vis')==='pub'?'pub':'priv';
 const loadSolo=()=>{try{return JSON.parse(LS.get('ds_solo'))}catch{return null}};

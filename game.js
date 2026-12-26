@@ -130,6 +130,12 @@ const actions = {
     record(r, { p: p.name, id: p.id, team: p.team, card: b.card, cell: -1, type: 'dead', seq: 0 });
     settle(r);
   },
+  // Réaction : e = numéro de l'émoji, n = compteur qui permet à chacun de savoir ce qu'il n'a pas encore vu
+  react(r, b, p) {
+    if (!r.started || !(Number.isInteger(b.e) && b.e >= 0 && b.e < 6)) fail('Réaction invalide');
+    const l = r.reac || [];
+    r.reac = [...l, { id: p.id, e: b.e, n: l.length ? l[l.length - 1].n + 1 : 1 }].slice(-10);
+  },
   // Même salle, mêmes équipes : l'équipe perdante commence
   rematch(r) {
     if (r.winner === null) fail('La partie n’est pas terminée');
@@ -163,13 +169,14 @@ function valid(r) {
       && r.chips.length === 100 && r.chips.every(x => x === null || int(x, 0, 1)) && r.lock.length === 100 && r.lock.every(x => typeof x === 'boolean')
       && cards(r.deck) && cards(r.discard) && Object.values(r.hands).every(cards) && r.seq.length === 2 && r.seq.every(x => int(x, 0, 9))
       && Array.isArray(r.order) && r.order.length === (r.started ? r.max : 0) && r.order.every(t => r.hands[t] && r.players.some(p => p.token === t)) && int(r.turn, 0, 9)
+      && (r.reac === undefined || (Array.isArray(r.reac) && r.reac.length <= 10 && r.reac.every(x => !!x && hex(x.id) && int(x.e, 0, 5) && int(x.n, 1, 1e9))))
       && (r.last === null || move(r.last)) && Array.isArray(r.log) && r.log.length <= 12 && r.log.every(move);
   } catch { return false; }
 }
 
 const view = (r, tok) => {
   const me = r.players.find(p => p.token === tok), cur = current(r);
-  return { id: r.id, max: r.max, col: r.col, pub: !!r.pub, started: r.started, chips: r.chips, lock: r.lock, seq: r.seq, winner: r.winner, last: r.last, log: r.log || [],
+  return { id: r.id, max: r.max, col: r.col, pub: !!r.pub, started: r.started, chips: r.chips, lock: r.lock, seq: r.seq, winner: r.winner, last: r.last, log: r.log || [], reac: r.reac || [],
     deadUsed: r.deadUsed, deck: r.deck.length, turn: cur ? cur.id : null, hand: me ? (r.hands[tok] || []) : [],
     players: r.players.map(p => ({ id: p.id, name: p.name, team: p.team, n: (r.hands[p.token] || []).length, mine: p.token === tok })) };
 };

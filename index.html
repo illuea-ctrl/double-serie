@@ -184,6 +184,12 @@ svg.su{width:1em;height:1em;fill:currentColor;display:block}
 @keyframes pioche{0%{transform:translate(26px,-70px) rotate(16deg) scale(.7);opacity:0}28%{transform:none;opacity:1;background:var(--jaune)}60%{background:var(--jaune)}}
 .hand.att .c{filter:brightness(.8)}
 @media(hover:hover){.hand:not(.att) .c:not(.s):hover{transform:translateY(-4px)}.k.ok:hover{background:color-mix(in srgb,var(--moi) 45%,var(--carte))}}
+.rx{display:flex;gap:6px;width:100%}
+.rx button{flex:1;padding:0;min-height:46px;font-size:25px;line-height:1;background:var(--pan);border:var(--bord) solid var(--trait);border-radius:12px}
+.rx button:active{transform:scale(1.15)}
+.rx.re .e{animation:repos 2s var(--tr) linear}
+@keyframes repos{from,97%{opacity:.4}}
+.emo{line-height:1;filter:drop-shadow(0 3px 5px #0008)}
 .foot{width:var(--bs);display:flex;flex-direction:column;gap:8px}
 .pr{background:var(--acc);color:var(--acci);font-weight:700}
 summary{cursor:pointer;padding:8px 0;text-align:center}
@@ -202,6 +208,7 @@ dialog ul{margin:12px 0 18px;padding-left:1.2em;display:flex;flex-direction:colu
 }
 @media(orientation:landscape) and (max-height:480px){.side{gap:6px}.head h1{font-size:1.2rem}.c{height:68px}.msg{min-height:0}.side .ic{width:40px;height:40px;min-height:40px}}
 @media(orientation:portrait) and (max-height:680px){.c{height:70px}.game{gap:6px}.msg{min-height:50px}.teams .pp{font-size:.8rem;padding:0 6px}.teams .pl{gap:3px}.tm{gap:3px;padding:4px 7px}}
+@media(orientation:portrait) and (max-height:730px){.net{--bs:min(100vw - 12px,100dvh - 306px);gap:5px}.net .head .ic{width:40px;height:40px;min-height:40px}.net .msg{min-height:46px;padding:2px 10px}.net .c{height:62px}.net .c b{font-size:1.35rem}.net .c .su{font-size:1.2rem}.net .rx button{min-height:40px;font-size:22px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -249,7 +256,8 @@ const LS={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,
 
 const colors=()=>{const rs=document.documentElement.style;[0,1].forEach(t=>{const c=mode==='home'?PAL[cc[t]][0]:S.col[t];rs.setProperty('--c'+t,c);rs.setProperty('--f'+t,fg(c))})};
 
-let entree=true,selI=-1;
+let entree=true,selI=-1,rxT=-1e9;
+const EMO=[['👏','Bravo'],['😱','Oh non'],['😂','Mort de rire'],['😭','En larmes'],['😡','Fâché'],['❤️','Cœur']];
 let mode,id,tok,live,S,solo,sel,err,key,prevHand,seen,wasMy,net,timer,botT,ac;
 let mute=LS.get('ds_mute')==='1',cn=2,cc=[0,1],pubs=null,miennes=[],note='',nom=LS.get('ds_nom')||'',adv=LS.get('ds_adv')==='net'?'net':'ordi',vis=LS.get('ds_vis')==='pub'?'pub':'priv';
 const loadSolo=()=>{try{return JSON.parse(LS.get('ds_solo'))}catch{return null}};
@@ -365,7 +373,8 @@ async function act(a,b={}){
     const at=id,j=await NET.act(a,b);if(at!==id)return;
     if(a==='leave'){LS.del('ds_'+id);forget(id);location.hash='';return}
     err='';if(a==='join'){tok=j.token;LS.set('ds_'+id,tok);return poll()}
-    sel=null;S=j;render();
+    if(a!=='react')sel=null;
+    S=j;render();
   }catch(e){err=e.game||mode==='solo'?e.message:'Connexion perdue. Réessayez.';render(true)}
 }
 async function poll(){
@@ -481,6 +490,25 @@ function effets(L,de,moi){
     [0,1,2].forEach(k=>setTimeout(pluie(k),1500+k*450));
   }
 }
+// Réactions pas encore vues sur cet appareil : l'émoji se colle au nom du joueur et s'envole au-dessus du plateau.
+// Rien n'est marqué comme vu tant que la page est cachée : un absent les retrouve en revenant.
+function reactions(){
+  if(mode!=='net'||!S||!S.started||document.hidden)return;
+  const k='ds_rx_'+id,l=S.reac,fin=l.length?l[l.length-1].n:0,vu=LS.get(k);
+  if(vu!==null&&+vu>=fin)return;
+  LS.set(k,fin);if(vu===null)return;
+  l.filter(x=>x.n>+vu).forEach((x,i)=>setTimeout(()=>{
+    const p=mode==='net'&&S&&document.querySelector(`.pp[data-p="${x.id}"]`),b=box($('.brd'));if(!p||!b)return;
+    const r=p.getBoundingClientRect(),o={x:r.right-2,y:r.top+2},e=EMO[x.e][0],met=(f,t,s,d=0)=>{vole(e,'emo',f,{duration:t,delay:d,easing:'ease-out'}).style.fontSize=s+'px'};
+    snd('rx');
+    if(calme.matches)return met([{transform:at(o),opacity:1},{transform:at(o),opacity:1}],3500,30);
+    met([{transform:at(o,0,-40)},{transform:at(o,1.5,12),offset:.07},{transform:at(o),offset:.12},{transform:at(o),opacity:1,offset:.92},{transform:at(o,.4),opacity:0}],3600,30);
+    for(let j=0;j<6;j++){
+      const x1=Math.min(innerWidth-30,Math.max(30,o.x+(Math.random()-.5)*b.w*.45)),y1=b.y-b.w*(.1+Math.random()*.3),s=j?22+Math.random()*18:54;
+      met([{transform:at(o,.3),opacity:0},{transform:at({x:x1,y:y1+50},1,(Math.random()-.5)*40),opacity:1,offset:.35},{transform:at({x:x1+(Math.random()-.5)*50,y:y1-20},.9,(Math.random()-.5)*50),opacity:0}],1500+Math.random()*700,s,j*90);
+    }
+  },i*750));
+}
 // Cases à faire briller quand une série vient d'être complétée
 function gagnees(L){
   const n=S.lock.map((x,i)=>x&&prevLock&&!prevLock[i]?i:-1).filter(i=>i>=0),out=new Set(n);
@@ -492,7 +520,8 @@ function render(force){
   document.body.classList.toggle('acc',mode==='home');
   if(mode==='home')return renderHome();
   if(!S){$('#app').innerHTML=`<main class="home">${hbar()}<div class="box"><p>${net||'Connexion à la salle…'}</p></div></main>`;return}
-  const k=JSON.stringify(S)+sel+err+net;if(k===key&&!force)return;key=k;
+  // Une réaction seule ne redessine rien : un toucher en cours sur une carte ou une case serait perdu
+  const k=JSON.stringify({...S,reac:0})+sel+err+net;if(k===key&&!force)return reactions();key=k;
   const me=S.players.find(p=>p.mine),over=S.winner!==null,my=!!me&&S.started&&S.turn===me.id&&!over,cur=S.players.find(p=>p.id===S.turn);
   if(sel&&!S.hand.includes(sel))sel=null;
   S.col=S.col||['#24418f','#9acd32'];
@@ -534,12 +563,14 @@ function render(force){
     const who=ch!==null?', jeton '+tn(ch)+(S.lock[i]?', dans une série':''):'';
     return `<button class="k ${red(c)?'r':''} ${ok?'ok':''} ${last?'lst':''} ${ch!==null?'t'+ch:''} ${ch!==null&&S.lock[i]?'l'+ch:''} ${F&&F.L&&F.L.cell===i&&F.L.type==='place'&&ch!==null?'new':''} ${F&&F.srv.includes(i)?'srv':''} ${ok&&nok<5?'guide':''}" ${F&&F.neuve?`style="--d:${i%10+(i/10|0)}"`:F&&F.srv.includes(i)?`style="--i:${F.srv.indexOf(i)}"`:''} data-cell="${i}" ${ok?'':'tabindex="-1"'} aria-label="${lab(c)}${who}">${ch!==null?chip():''}${c==='**'?su('X','star'):`<b>${rk(c)}</b>${su(c[1])}`}</button>`}).join('')+'</div>';
   const hand=me?`<div class="hand ${my||over?'':'att'} ${F&&F.neuve?'don':appel&&!sel?'go':''}">${S.hand.slice().sort((a,b)=>'SHCD'.indexOf(a[1])-'SHCD'.indexOf(b[1])||'A23456789TJQK'.indexOf(a[0])-'A23456789TJQK'.indexOf(b[0])).map((c,i)=>{const d=DS.isDead(S,c),on=sel===c&&selI===i;return `<button class="c ${red(c)?'r':''} ${on?'s':''} ${d?'d':''} ${F&&F.nw.includes(c)&&!on?'nw':''}" style="--i:${i}" data-card="${c}" data-i="${i}" aria-pressed="${on}"><b>${rk(c)}</b>${su(c[1])}${d?'<small>morte</small>':DS.wild(c)?'<small>pose</small>':DS.remover(c)?'<small>retire</small>':''}</button>`}).join('')}</div>`:'';
-  const foot=`<div class="foot">${over&&me?'<button class="big" data-a="rematch">Revanche</button>':''}${my&&sel&&DS.isDead(S,sel)&&!S.deadUsed?'<button class="pr" data-a="dead">Échanger la carte morte</button>':''}${errs}<details ${$('details')&&$('details').open?'open':''}><summary>Derniers coups · pioche : ${S.deck}</summary><ol>${S.log.slice().reverse().map(e=>`<li>${phrase(e,me)}</li>`).join('')}</ol></details></div>`;
-  h=`<main class="game" style="--t:${F?-Math.round(now-F.t):0}ms;--ta:${Math.round(tour-now)}ms;--moi:${me?S.col[me.team]:'#fff'}"><div class="side">${hbar()}${teams}<div class="msg ${my?'me':''} ${appel?'go':''}" role="status"><b>${st}</b><span>${my&&sel?hint(sel):phrase(L,me)}</span></div>${hand}${foot}</div>${board}</main>`;
-  const f=document.activeElement&&document.activeElement.dataset,q=f&&(f.card?`[data-i="${f.i}"]`:f.cell?`[data-cell="${f.cell}"]`:f.a?`[data-a="${f.a}"]`:'');
+  const rx=mode!=='net'||!me?'':`<div class="rx ${now-rxT<2000?'re':''}" style="--tr:${Math.round(rxT-now)}ms" role="group" aria-label="Réactions">${EMO.map(([e,t],i)=>`<button class="e" data-e="${i}" aria-label="${t}">${e}</button>`).join('')}</div>`;
+  const foot=`<div class="foot">${over&&me?'<button class="big" data-a="rematch">Revanche</button>':''}${my&&sel&&DS.isDead(S,sel)&&!S.deadUsed?'<button class="pr" data-a="dead">Échanger la carte morte</button>':''}${errs}${rx}<details ${$('details')&&$('details').open?'open':''}><summary>Derniers coups · pioche : ${S.deck}</summary><ol>${S.log.slice().reverse().map(e=>`<li>${phrase(e,me)}</li>`).join('')}</ol></details></div>`;
+  h=`<main class="game ${mode==='net'?'net':''}" style="--t:${F?-Math.round(now-F.t):0}ms;--ta:${Math.round(tour-now)}ms;--moi:${me?S.col[me.team]:'#fff'}"><div class="side">${hbar()}${teams}<div class="msg ${my?'me':''} ${appel?'go':''}" role="status"><b>${st}</b><span>${my&&sel?hint(sel):phrase(L,me)}</span></div>${hand}${foot}</div>${board}</main>`;
+  const f=document.activeElement&&document.activeElement.dataset,q=f&&(f.card?`[data-i="${f.i}"]`:f.cell?`[data-cell="${f.cell}"]`:f.e?`[data-e="${f.e}"]`:f.a?`[data-a="${f.a}"]`:'');
   $('#app').innerHTML=h;
   if(q&&$(q))$(q).focus({preventScroll:true});
   if(fresh)effets(L,de,moi);
+  reactions();
 }
 
 document.addEventListener('click',async e=>{
@@ -559,6 +590,7 @@ document.addEventListener('click',async e=>{
       if(b&&DS.legal(S,me.team,DS.B[c],c)){sel=DS.B[c];selI=+b.dataset.i;err='';render(true)}
       else if(my&&!calme.matches)t.animate([{transform:'none'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(-3px)'},{transform:'none'}],{duration:260});
     }}
+  else if(d.e){if(performance.now()-rxT>2000){rxT=performance.now();render(true);act('react',{e:+d.e})}}
   else if(d.a==='help')$('#rules').showModal();
   else if(d.a==='mute'){mute=!mute;LS.set('ds_mute',mute?'1':'0');render(true)}
   else if(d.a==='solo')newSolo();
@@ -578,6 +610,7 @@ function snd(k,w=0){
   try{
     ac=ac||new AudioContext();if(ac.state==='suspended')ac.resume();
     let t=ac.currentTime+w;
+    if(k==='rx'){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(980,t+.09);g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+.13);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.14);return}
     if(k==='pl'||k==='rm'){ // clic de jeton : deux petits bruits secs
       for(const[d,f,v]of k==='pl'?[[0,2600,.5],[.045,3400,.25]]:[[0,1500,.35],[.09,1100,.25]]){
         const b=ac.createBuffer(1,ac.sampleRate*.05|0,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*Math.exp(-i/(x.length*.16));

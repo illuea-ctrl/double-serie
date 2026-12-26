@@ -1,0 +1,14 @@
+{
+  "rules": {
+    "salles": {
+      "$id": {
+        ".read": "$id.matches(/^[0-9a-f]{16}$/)",
+        ".write": "$id.matches(/^[0-9a-f]{16}$/) && newData.exists() && newData.child('v').val() === (data.exists() ? data.child('v').val() + 1 : 1)",
+        ".validate": "newData.hasChildren(['v', 's'])",
+        "v": { ".validate": "newData.isNumber()" },
+        "s": { ".validate": "newData.isString() && newData.val().length < 20000" },
+        "$autre": { ".validate": false }
+      }
+    }
+  }
+}

@@ -236,7 +236,8 @@ dialog ul{margin:12px 0 18px;padding-left:1.2em;display:flex;flex-direction:colu
 </ul>
 <form method="dialog"><button class="big">Fermer</button></form>
 </dialog>
-<script src="game.js"></script>
+<!-- À chaque publication, augmenter ce numéro : les pages déjà ouvertes se rechargent alors toutes seules -->
+<script src="game.js?v=11"></script>
 <script>
 // Adresse de la base Firebase Realtime Database (https://...) qui garde les parties à distance.
 // Vide : sur GitHub Pages, le jeu propose seulement la partie contre l'ordinateur.
@@ -256,10 +257,24 @@ const LS={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,
 
 const colors=()=>{const rs=document.documentElement.style;[0,1].forEach(t=>{const c=mode==='home'?PAL[cc[t]][0]:S.col[t];rs.setProperty('--c'+t,c);rs.setProperty('--f'+t,fg(c))})};
 
-let entree=true,selI=-1,rxT=-1e9;
+let entree=true,selI=-1,rxT=-1e9,rxVu=null;
 const EMO=[['👏','Bravo'],['😂','Mort de rire'],['😭','En larmes'],['😱','Oh non'],['😈','J’ai un plan'],['💪','Bien joué']];
 let mode,id,tok,live,S,solo,sel,err,key,prevHand,seen,wasMy,net,timer,botT,ac;
 let mute=LS.get('ds_mute')==='1',cn=2,cc=[0,1],pubs=null,miennes=[],note='',nom=LS.get('ds_nom')||'',adv=LS.get('ds_adv')==='net'?'net':'ordi',vis=LS.get('ds_vis')==='pub'?'pub':'priv';
+// Mise à jour automatique : si la page publiée porte un autre numéro que celle-ci, on recharge (la partie est sauvegardée)
+const numero=h=>(h.match(/game\.js\?v=(\d+)/)||[])[1],VERSION=numero($('script[src^="game.js"]').getAttribute('src'));
+let vuMaj=0;
+async function maj(){
+  if(document.hidden||Date.now()-vuMaj<6e4||location.protocol==='file:')return;
+  vuMaj=Date.now();
+  try{
+    const v=numero(await(await fetch(location.pathname,{cache:'no-store'})).text()),d=JSON.parse(sessionStorage.getItem('ds_maj')||'[]');
+    if(!v||v===VERSION||(d[0]===v&&Date.now()-d[1]<3e5))return; // jamais deux rechargements de suite pour le même numéro
+    if(sel||document.activeElement.tagName==='INPUT'){vuMaj=0;return} // en plein geste : on réessaiera
+    sessionStorage.setItem('ds_maj',JSON.stringify([v,Date.now()]));location.reload();
+  }catch{}
+}
+setInterval(maj,2e4);
 const loadSolo=()=>{try{return JSON.parse(LS.get('ds_solo'))}catch{return null}};
 
 // Adresses : #solo, #r/<salle>, sinon accueil
@@ -268,7 +283,7 @@ function route(){
   S=null;solo=null;sel=null;err='';key='';prevHand=null;seen=null;wasMy=false;net='';fxs=null;prevLock=null;donne=false;tour=0;$('#fx').textContent='';
   const m=location.hash.match(/^#r\/([0-9a-f]+)$/);
   document.title='Double Série';
-  if(m&&ONLINE){mode='net';id=m[1];tok=LS.get('ds_'+id);render();poll();if(FIREBASE){listen();timer=setInterval(()=>{if(live.readyState===2)listen()},8000)}else timer=setInterval(poll,3000)}
+  if(m&&ONLINE){mode='net';id=m[1];tok=LS.get('ds_'+id);rxVu=LS.get('ds_rx_'+id);render();poll();if(FIREBASE){listen();timer=setInterval(()=>{if(live.readyState===2)listen()},8000)}else timer=setInterval(poll,3000)}
   else if(location.hash==='#solo'&&(solo=loadSolo())){mode='solo';id='solo';tok=solo.me;DS.settle(solo);S=DS.view(solo,tok);render();bots()}
   else{mode='home';if(m)err='Les parties à distance ne sont pas disponibles ici.';render();if(!ONLINE)return;home();timer=setInterval(()=>{if(!document.hidden)home()},10000)}
 }
@@ -494,9 +509,9 @@ function effets(L,de,moi){
 // Rien n'est marqué comme vu tant que la page est cachée : un absent les retrouve en revenant.
 function reactions(){
   if(mode!=='net'||!S||!S.started||document.hidden)return;
-  const k='ds_rx_'+id,l=S.reac,fin=l.length?l[l.length-1].n:0,vu=LS.get(k);
+  const k='ds_rx_'+id,l=S.reac,fin=l.length?l[l.length-1].n:0,vu=rxVu;
   if(vu!==null&&+vu>=fin)return;
-  LS.set(k,fin);if(vu===null)return;
+  rxVu=fin;LS.set(k,fin);if(vu===null)return;
   l.filter(x=>x.n>+vu).forEach((x,i)=>setTimeout(()=>{
     const p=mode==='net'&&S&&document.querySelector(`.pp[data-p="${x.id}"]`),b=box($('.brd'));if(!p||!b)return;
     const r=p.getBoundingClientRect(),o={x:r.right-2,y:r.top+2},e=EMO[x.e][0],met=(f,t,s,d=0)=>{vole(e,'emo',f,{duration:t,delay:d,easing:'ease-out'}).style.fontSize=s+'px'};
@@ -620,9 +635,9 @@ function snd(k,w=0){
   }catch{}
 }
 addEventListener('hashchange',route);
-['visibilitychange','focus','pageshow','online'].forEach(e=>addEventListener(e,()=>{if(!document.hidden)mode==='net'?poll():mode==='home'&&ONLINE&&home()}));
+['visibilitychange','focus','pageshow','online'].forEach(e=>addEventListener(e,()=>{maj();if(!document.hidden)mode==='net'?poll():mode==='home'&&ONLINE&&home()}));
 $('#rules').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
-route();
+route();maj();
 </script>
 </body>
 </html>

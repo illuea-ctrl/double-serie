@@ -27,6 +27,10 @@ Si `firebase-rules.json` change, il faut coller de nouveau son contenu dans l’
 
 Il n’y a pas de compte. Comme aucun serveur n’arbitre, une personne qui a accès à une partie et s’y connaît peut voir les cartes des autres ou modifier la partie.
 
+## Publier une nouvelle version
+
+Augmentez le numéro dans `game.js?v=…`, à la fin de `index.html`. Les pages déjà ouvertes le remarquent et se rechargent seules, et personne ne garde un ancien `game.js` en mémoire.
+
 ## Installation avec Docker (ex. Unraid)
 
 ```bash

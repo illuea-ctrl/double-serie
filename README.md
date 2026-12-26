@@ -20,7 +20,12 @@ Dans le dépôt : **Settings → Pages → Deploy from a branch → `main` / `(r
 
 Tant que `FIREBASE` est vide, la page GitHub propose seulement la partie contre l’ordinateur.
 
-Il n’y a ni compte ni liste publique : une salle n’est accessible qu’avec son lien. Comme aucun serveur n’arbitre, une personne qui a le lien et s’y connaît peut voir les cartes des autres ou modifier la partie. C’est prévu pour jouer entre proches.
+Si `firebase-rules.json` change, il faut coller de nouveau son contenu dans l’onglet **Règles** et publier.
+
+- **Partie privée** : accessible seulement avec son lien, jamais affichée.
+- **Partie publique** : affichée sur l’accueil avec le prénom du créateur tant qu’elle attend des joueurs (24 h au plus). Elle démarre dès qu’elle est complète.
+
+Il n’y a pas de compte. Comme aucun serveur n’arbitre, une personne qui a accès à une partie et s’y connaît peut voir les cartes des autres ou modifier la partie.
 
 ## Installation avec Docker (ex. Unraid)
 

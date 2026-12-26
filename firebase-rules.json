@@ -9,6 +9,19 @@
         "s": { ".validate": "newData.isString() && newData.val().length < 20000" },
         "$autre": { ".validate": false }
       }
+    },
+    "publiques": {
+      ".read": true,
+      ".indexOn": "t",
+      "$id": {
+        ".write": "newData.exists() ? (root.child('salles').child($id).child('s').val().contains('\"pub\":true') && root.child('salles').child($id).child('s').val().contains('\"started\":false')) : (!data.exists() || data.child('t').val() < now - 86400000 || root.child('salles').child($id).child('s').val().contains('\"started\":true') || root.child('salles').child($id).child('s').val().contains('\"players\":[]'))",
+        ".validate": "newData.hasChildren(['n', 'max', 'nom', 't'])",
+        "n": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10" },
+        "max": { ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 10" },
+        "nom": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "t": { ".validate": "newData.val() === now" },
+        "$autre": { ".validate": false }
+      }
     }
   }
 }

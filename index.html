@@ -87,11 +87,20 @@ svg.su{width:1em;height:1em;fill:currentColor;display:block}
 .sw .chip{width:26px;height:26px}.sw.on .chip{outline:2.5px solid var(--ink);outline-offset:2.5px}
 .acts{display:flex;flex-direction:column;gap:12px}
 .lien{align-self:center;text-decoration:underline;text-underline-offset:4px}
-.room{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px;background:var(--pan);border:var(--bord) solid var(--trait);border-radius:var(--ray);color:var(--ink);text-decoration:none}
-.room b{overflow-wrap:anywhere}.rs{flex:none}
-.st{padding:.15em .7em;border-radius:99px;border:1px solid var(--trait);font-size:.92rem}.st.on{background:var(--acc);color:var(--acci);font-weight:700}
-#rooms{display:flex;flex-direction:column;gap:10px}
-#rooms:empty{display:none}
+.seg.deux{grid-template-columns:1fr 1fr}
+.opt{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px}
+.ch{display:flex;flex-direction:column;gap:6px}
+.viss{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vi{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;align-content:start;text-align:left;padding:11px 12px;background:var(--creux);border:2px solid var(--trait)}
+.vi svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.vi small{grid-column:1/-1;font-size:.92rem;line-height:1.25;color:var(--doux)}
+.vi.on{border-color:var(--or);background:color-mix(in srgb,var(--or) 20%,var(--creux))}.vi.on small{color:inherit}
+.liste{display:flex;flex-direction:column;gap:10px}.liste:empty{display:none}
+.room{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 14px;min-height:60px;background:var(--pan);border:var(--bord) solid var(--trait);border-radius:var(--ray);color:var(--ink);text-decoration:none}
+.room>span:first-child{flex:1}.room b{display:block;overflow-wrap:anywhere;line-height:1.2}.room small{color:var(--doux);font-size:.92rem}
+.st{flex:none;padding:.25em .8em;border-radius:99px;border:1px solid var(--trait);font-size:.95rem}.st.on{background:var(--acc);color:var(--acci);font-weight:700;border-color:transparent}
+.places{display:grid;grid-template-columns:repeat(5,auto);gap:3px;flex:none}.places i{width:11px;height:11px;border-radius:50%;border:1.5px dashed var(--doux)}.places i.f{background:var(--or);border:0}
+.cen{display:grid;place-items:center;border-radius:var(--ray);text-decoration:none}
 .link{font-size:.95rem;word-break:break-all;user-select:all;background:var(--creux);padding:8px 10px;border-radius:8px}
 @media(min-width:900px){
   .hm{max-width:1120px;min-height:calc(100dvh - 14px);display:grid;grid-template-columns:1.15fr minmax(380px,1fr);column-gap:64px;row-gap:26px;align-content:center;align-items:start;padding:24px}
@@ -234,7 +243,7 @@ const PAL=[['#24418f','bleue'],['#9acd32','verte'],['#e75a9a','rose'],['#f28c1c'
 const fg=h=>{const n=parseInt(h.slice(1),16);return .299*(n>>16)+.587*(n>>8&255)+.114*(n&255)>140?'#0a0a0a':'#fff'};
 const tn=t=>(PAL.concat(OLD).find(c=>c[0]===S.col[t])||['','bleue'])[1];
 const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const I={home:svg('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'),help:svg('<path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18v.01"/>'),
+const I={cad:svg('<path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>'),mon:svg('<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17c-5-5-5-12 0-17"/>'),home:svg('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'),help:svg('<path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18v.01"/>'),
   on:svg('<path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>'),off:svg('<path d="M4 9v6h4l5 4V5L8 9zM17 10l4 4M21 10l-4 4"/>')};
 const LS={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}},del:k=>{try{localStorage.removeItem(k)}catch{}}};
 
@@ -242,7 +251,7 @@ const colors=()=>{const rs=document.documentElement.style;[0,1].forEach(t=>{cons
 
 let entree=true,selI=-1;
 let mode,id,tok,live,S,solo,sel,err,key,prevHand,seen,wasMy,net,timer,botT,ac;
-let mute=LS.get('ds_mute')==='1',cn=2,cc=[0,1],rooms=null;
+let mute=LS.get('ds_mute')==='1',cn=2,cc=[0,1],pubs=null,miennes=[],note='',nom=LS.get('ds_nom')||'',adv=LS.get('ds_adv')==='net'?'net':'ordi',vis=LS.get('ds_vis')==='pub'?'pub':'priv';
 const loadSolo=()=>{try{return JSON.parse(LS.get('ds_solo'))}catch{return null}};
 
 // Adresses : #solo, #r/<salle>, sinon accueil
@@ -253,7 +262,7 @@ function route(){
   document.title='Double Série';
   if(m&&ONLINE){mode='net';id=m[1];tok=LS.get('ds_'+id);render();poll();if(FIREBASE){listen();timer=setInterval(()=>{if(live.readyState===2)listen()},8000)}else timer=setInterval(poll,3000)}
   else if(location.hash==='#solo'&&(solo=loadSolo())){mode='solo';id='solo';tok=solo.me;DS.settle(solo);S=DS.view(solo,tok);render();bots()}
-  else{mode='home';if(m)err='Les parties à distance ne sont pas disponibles ici.';render();if(!ONLINE)return;home();timer=setInterval(()=>{if(!document.hidden)home()},FIREBASE?15000:5000)}
+  else{mode='home';if(m)err='Les parties à distance ne sont pas disponibles ici.';render();if(!ONLINE)return;home();timer=setInterval(()=>{if(!document.hidden)home()},10000)}
 }
 
 const delaiOrdi=r=>r.max>4?1150:1450; // plus court quand il y a beaucoup d'adversaires
@@ -282,8 +291,9 @@ const oops=(m,code)=>Object.assign(new Error(m),{game:true,code});
 const server={
   view:()=>http(`${id}?t=${tok||''}`),
   act:(a,b)=>http(`${id}/${a}`,{...b,t:tok}),
-  create:async o=>(await http('new',o)).id,
-  list:async()=>(await http('rooms')).map(r=>({...r,name:'Salle '+r.id,mine:false})),
+  create:o=>http('new',o),
+  peek:i=>http(`${i}?t=${LS.get('ds_'+i)||''}`),
+  pubs:()=>http('rooms'),
 };
 // Chaque salle est un texte JSON (s) avec un numéro de version (v). Les règles de la base refusent une écriture
 // qui ne suit pas la version actuelle : deux joueurs ne peuvent donc pas s'écraser. On relit alors, et on recommence.
@@ -302,23 +312,33 @@ const fb={
     const i=id,t=tok;
     for(let k=0;k<5;k++){
       const d=await fb.read(i),r=fb.parse(d,i),out=DS.apply(r,a,{...b,t}),w=await fb.write(i,d.v+1,r);
-      if(w.ok)return a==='join'?{token:out}:DS.view(r,t);
+      if(w.ok){if(r.pub&&['join','leave','start'].includes(a))fb.publish(r);return a==='join'?{token:out}:DS.view(r,t)}
       if(w.status!==401)throw new Error('écriture '+w.status);
       await new Promise(f=>setTimeout(f,100+Math.random()*300));
     }
     throw oops('Le coup n’a pas pu être enregistré. Réessayez.');
   },
-  async create({n,col}){
-    const i=DS.rnd(8),w=await fb.write(i,1,DS.newRoom(i,n,col));if(!w.ok)throw new Error('création '+w.status);
-    remember(i);return i;
+  async create({n,col,pub,name}){
+    const i=DS.rnd(8),r=DS.newRoom(i,n,col,pub),token=DS.actions.join(r,{name,team:0}),w=await fb.write(i,1,r);
+    if(!w.ok)throw new Error('création '+w.status);
+    if(pub){fb.menage();if(!await fb.publish(r))note='La partie est créée, mais elle n’a pas pu être affichée sur l’accueil. Partagez son lien.'}
+    return {id:i,token};
   },
-  // Pas de liste publique : seulement les salles déjà ouvertes sur cet appareil
-  async list(){
-    const l=await Promise.all(mine().map(async i=>{
-      const d=await fb.read(i);let r;try{r=fb.parse(d,i)}catch{forget(i);return null}
-      const t=LS.get('ds_'+i),c=DS.current(r);
-      return {id:i,max:r.max,n:r.players.length,started:r.started,winner:r.winner,name:r.players.map(p=>p.name).join(', ')||'Nouvelle salle',mine:r.started&&r.winner===null&&!!t&&c.token===t}}));
-    return l.filter(Boolean);
+  async peek(i){return DS.view(fb.parse(await fb.read(i),i),LS.get('ds_'+i))},
+  // Liste des parties publiques : une petite fiche par salle qui attend des joueurs, retirée quand la partie commence
+  fiche:i=>`${FIREBASE.replace(/\/+$/,'')}/publiques${i?'/'+i:''}.json`,
+  async publish(r){
+    const ouverte=r.pub&&!r.started&&r.players.length>0;
+    try{return (await fetch(fb.fiche(r.id),ouverte?{method:'PUT',body:JSON.stringify({n:r.players.length,max:r.max,nom:r.players[0].name,t:{'.sv':'timestamp'}})}:{method:'DELETE'})).ok}catch{return false}
+  },
+  async pubs(){
+    const r=await fetch(fb.fiche()+'?orderBy="t"&limitToLast=30',{cache:'no-store'});if(!r.ok)throw new Error('liste '+r.status);
+    return Object.entries(await r.json()||{}).map(([id,f])=>({id,n:+f.n,max:+f.max,nom:String(f.nom),t:+f.t}))
+      .filter(f=>/^[0-9a-f]{16}$/.test(f.id)&&f.n<f.max&&Date.now()-f.t<864e5).sort((a,b)=>b.t-a.t).slice(0,20);
+  },
+  // Retire les fiches de plus de 24 h (les règles de la base refusent de toucher aux autres)
+  async menage(){
+    try{const r=await fetch(fb.fiche()+`?orderBy="t"&endAt=${Date.now()-9e7}&limitToFirst=20`);if(r.ok)for(const i of Object.keys(await r.json()||{}))fetch(fb.fiche(i),{method:'DELETE'}).catch(()=>{})}catch{}
   },
 };
 const NET=FIREBASE?fb:server;
@@ -343,18 +363,21 @@ async function act(a,b={}){
   try{
     if(mode==='solo'){DS.actions[a](solo,b,solo.players.find(p=>p.token===tok));err='';sel=null;soloDone();return}
     const at=id,j=await NET.act(a,b);if(at!==id)return;
+    if(a==='leave'){LS.del('ds_'+id);forget(id);location.hash='';return}
     err='';if(a==='join'){tok=j.token;LS.set('ds_'+id,tok);return poll()}
     sel=null;S=j;render();
   }catch(e){err=e.game||mode==='solo'?e.message:'Connexion perdue. Réessayez.';render(true)}
 }
 async function poll(){
   const at=id;
-  try{const j=await NET.view();if(mode!=='net'||at!==id)return;S=j;net=''}
+  try{const j=await NET.view();if(mode!=='net'||at!==id)return;S=j;net='';remember(id)}
   catch(e){if(mode!=='net'||at!==id)return;net=e.code===404?e.message:NONET}
   render();
 }
 async function home(){
-  try{rooms=await NET.list()}catch{rooms=false}
+  const l=mine();
+  [pubs,miennes]=await Promise.all([NET.pubs().catch(()=>false),
+    Promise.all(l.map(i=>NET.peek(i).catch(e=>{if(e.code===404)forget(i);return null}))).then(a=>a.filter(Boolean))]);
   if(mode==='home')roomList();
 }
 
@@ -362,39 +385,46 @@ async function home(){
 const hbar=()=>`<div class="head"><a class="ic" href="#" aria-label="Accueil">${I.home}</a><h1>Double Série</h1><button class="ic" data-a="help" aria-label="Règles du jeu">${I.help}</button><button class="ic" data-a="mute" aria-label="${mute?'Activer':'Couper'} le son">${mute?I.off:I.on}</button></div>`;
 
 function renderHome(){
-  const s=loadSolo(),keep=s&&s.winner===null,h=cn/2;
+  const s=loadSolo(),keep=s&&s.winner===null,h=cn/2,dist=ONLINE&&adv==='net',champ=$('#nom');
+  if(champ)nom=champ.value;
   colors();
-  const f=document.activeElement&&document.activeElement.dataset,q=f&&(f.n?`[data-n="${f.n}"]`:f.c?`[data-c="${f.c}"]`:'');
+  const f=document.activeElement&&document.activeElement.dataset,q=f&&['n','c','adv','vis'].map(k=>f[k]&&`[data-${k}="${f[k]}"]`).find(Boolean);
   $('#app').innerHTML=`<main class="home hm ${entree?'in':''}">
   <header class="hero"><h1 class="logo" aria-label="Double Série"><span class="dbl" aria-hidden="true">Double</span><span class="ser" aria-hidden="true">${[...'SÉRIE'].map((l,i)=>`<span class="tile ${i%2?'r':''}" style="--i:${i}">${su('SHCDS'[i])}${chip()}<span class="chip"><b>${l}</b></span></span>`).join('')}</span></h1>
   <p class="tag">Alignez cinq jetons. <span style="white-space:nowrap">Faites-le</span> deux fois, et c’est gagné.</p></header>
   <div class="droite">
+    <div id="mes" class="liste"></div>
     <div class="box">
-      <h2 id="lj">Combien de joueurs ?</h2>
-      <div class="seg" role="group" aria-labelledby="lj">${[2,4,6,8,10].map(n=>`<button class="${n===cn?'on':''}" aria-pressed="${n===cn}" data-n="${n}">${n}</button>`).join('')}</div>
+      ${ONLINE?`<div class="seg deux" role="group" aria-label="Type de partie">${[['ordi','Contre l’ordinateur'],['net','À distance']].map(([k,t])=>`<button class="${k===adv?'on':''}" aria-pressed="${k===adv}" data-adv="${k}">${t}</button>`).join('')}</div>`:''}
+      <div class="opt"><b id="lj">Joueurs</b><div class="seg" role="group" aria-labelledby="lj">${[2,4,6,8,10].map(n=>`<button class="${n===cn?'on':''}" aria-pressed="${n===cn}" data-n="${n}">${n}</button>`).join('')}</div></div>
       <div class="vs">${[0,1].map(t=>`<div class="eq"><b>${t?'Adversaires':'Votre équipe'}</b><div class="pile" role="img" aria-label="${h} joueur${h>1?'s':''}">${chip(PAL[cc[t]][0]).repeat(h)}</div><div class="sws">${PAL.map((c,i)=>`<button class="sw ${cc[t]===i?'on':''}" aria-pressed="${cc[t]===i}" data-c="${t}:${i}" aria-label="${c[1]}">${chip(c[0])}</button>`).join('')}</div></div>`).join('<i>contre</i>')}</div>
+      ${dist?`<label class="ch"><b>Votre prénom</b><input id="nom" maxlength="20" autocomplete="given-name" value="${esc(nom)}"></label>
+      <div class="viss" role="group" aria-label="Qui peut rejoindre la partie">${[['priv',I.cad,'Privée','Seulement avec votre lien'],['pub',I.mon,'Publique','Affichée sur l’accueil, ouverte à tous']].map(([k,ic,t,d])=>`<button class="vi ${k===vis?'on':''}" aria-pressed="${k===vis}" data-vis="${k}">${ic}<b>${t}</b><small>${d}</small></button>`).join('')}</div>`:''}
       <div class="acts">
-      ${keep?'<button class="big" data-a="resume">Reprendre ma partie</button>':''}
-      <button class="big ${keep?'alt':''}" data-a="solo">${keep?'Nouvelle partie contre l’ordinateur':'Jouer contre l’ordinateur'}</button>
-      ${ONLINE?'<button class="big alt" data-a="new">Créer une salle à distance</button>':''}
+      ${dist?`<button class="big" data-a="new">Créer la partie ${vis==='pub'?'publique':'privée'}</button>`:
+      `${keep?'<button class="big" data-a="resume">Reprendre ma partie</button>':''}
+      <button class="big ${keep?'alt':''}" data-a="solo">${keep?'Nouvelle partie':'Jouer'}</button>`}
       </div>
       ${err?`<p class="err" role="alert">${esc(err)}</p>`:''}
     </div>
-    ${ONLINE?'<div id="rooms"></div>':''}
   </div>
   <div class="bas">
+    <div id="pubs" class="liste"></div>
     <button class="lien" data-a="help">Règles du jeu</button>
   </div></main>`;
   entree=false;
   if(q&&$(q))$(q).focus({preventScroll:true});
   roomList();
 }
+const depuis=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<2?'à l’instant':m<60?`il y a ${m} min`:`il y a ${Math.round(m/60)} h`};
 function roomList(){
-  const el=$('#rooms');if(!el)return;
-  if(FIREBASE&&rooms&&!rooms.length){el.innerHTML='';el.dataset.h='';return}
-  const h=`<h2>${FIREBASE?'Mes salles à distance':'Salles à distance'}</h2>`+(rooms===null?'<p class="dim">Connexion au serveur…</p>':rooms===false?'<p class="dim">Serveur en ligne injoignable pour l’instant. Vous pouvez quand même jouer contre l’ordinateur.</p>':
-    rooms.length?rooms.map(r=>`<a class="room" href="#r/${r.id}"><b>${esc(r.name)}</b><span class="rs">${r.n}${r.max?'/'+r.max:''} <span class="st ${FIREBASE?r.mine?'on':'':r.started&&r.winner===null?'on':''}">${r.winner!==null?'terminée':r.mine?'à vous !':r.started?'en cours':'en attente'}</span></span></a>`).join(''):'<p class="dim">Aucune salle pour l’instant.</p>');
-  if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}
+  if(!ONLINE)return;
+  const met=(sel,h)=>{const el=$(sel);if(el&&el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}};
+  const autres=(pubs||[]).filter(p=>!miennes.some(m=>m.id===p.id&&m.players.some(x=>x.mine)));
+  met('#pubs','<h2>Parties publiques</h2>'+(pubs===null?'<p class="dim">Recherche des parties…</p>':pubs===false?'<p class="dim">La liste n’est pas disponible pour l’instant.</p>':autres.length?autres.map(p=>`<a class="room" href="#r/${p.id}"><span><b>${esc(p.nom)}</b><small>${depuis(p.t)}</small></span><span class="places" role="img" aria-label="${p.n} joueur${p.n>1?'s':''} sur ${p.max}">${Array.from({length:p.max},(_,i)=>`<i class="${i<p.n?'f':''}"></i>`).join('')}</span><span class="st on">Rejoindre</span></a>`).join('')
+    :'<p class="dim">Personne n’attend de joueurs en ce moment. Créez une partie publique pour lancer l’invitation.</p>'));
+  const l=miennes.filter(m=>m.players.some(p=>p.mine)).map(m=>{const me=m.players.find(p=>p.mine),fini=m.winner!==null,moi=m.started&&!fini&&m.turn===me.id,a=m.players.filter(p=>!p.mine).map(p=>p.name).join(', ');return {o:moi?0:fini?2:1,h:`<a class="room" href="#r/${m.id}"><span><b>${a?'Avec '+esc(a):'En attente de joueurs'}</b><small>${m.started?'':`${m.players.length} sur ${m.max} · `}${m.pub?'publique':'privée'}</small></span><span class="st ${moi?'on':''}">${fini?'terminée':moi?'À vous !':m.started?'en cours':'en attente'}</span></a>`}}).sort((a,b)=>a.o-b.o);
+  met('#mes',l.length?'<h2>Mes parties</h2>'+l.map(x=>x.h).join(''):'');
 }
 
 function phrase(L,me){
@@ -486,13 +516,13 @@ function render(force){
   const F=fxs&&now-fxs.t<2600?fxs:null,appel=my&&now-tour<1200;
 
   const teams=`<div class="teams">${[0,1].map(t=>`<div class="tm ${S.started&&cur&&cur.team===t&&!over?'act':''} ${S.winner===t?'win':''}" style="--tc:${S.col[t]};--tf:${fg(S.col[t])}"><div class="th"><span>Équipe ${tn(t)}</span>${S.started?`<span class="pips" role="img" aria-label="${S.seq[t]} série sur 2">${[0,1].map(i=>i<S.seq[t]?F&&F.L&&F.L.seq&&F.L.team===t&&i>=S.seq[t]-F.L.seq?chip().replace('chip','chip neuf'):chip():'<i></i>').join('')}</span>`:''}</div><div class="pl">${S.players.filter(p=>p.team===t).map(p=>`<span class="pp ${S.started&&p.id===S.turn&&!over?'cur':''}" data-p="${p.id}">${esc(p.name)}</span>`).join('')||'<span class="dim">Personne encore</span>'}</div></div>`).join('')}</div>`;
-  const errs=(net?`<p class="err" role="alert">${net}</p>`:'')+(err?`<p class="err" role="alert">${esc(err)}</p>`:'');
+  const errs=(note&&!S.started?`<p class="err" role="alert">${note}</p>`:'')+(net?`<p class="err" role="alert">${net}</p>`:'')+(err?`<p class="err" role="alert">${esc(err)}</p>`:'');
   let h;
   if(!S.started){
     const full=S.max?S.players.length===S.max:S.players.length>=2,old=$('#nm');
     const nm=old?old.value:LS.get('ds_nom')||'',foc=old&&document.activeElement===old;
-    h=`<main class="home" style="--bs:100%">${hbar()}${teams}<div class="box">`+(me?`<h2>Salle d’attente : ${S.players.length}${S.max?'/'+S.max:''} joueurs</h2>${full?'<button class="big" data-a="start">Lancer la partie</button>':`<p>Envoyez ce lien aux autres joueurs. La partie pourra commencer quand la salle sera pleine.</p><div class="link">${esc(location.href)}</div><button class="big" data-a="share">${navigator.share?'Partager le lien':'Copier le lien'}</button>`}`
-      :full?'<h2>Cette salle est pleine</h2>':`<h2>Rejoindre la salle</h2><label>Votre prénom<input id="nm" maxlength="20" autocomplete="given-name" value="${esc(nm)}"></label>${[0,1].map(t=>`<button class="big" data-join="${t}" ${S.max&&S.players.filter(p=>p.team===t).length>=S.max/2?'disabled':''} style="background:${S.col[t]};color:${fg(S.col[t])}">Équipe ${tn(t)}</button>`).join('')}`)+`</div>${errs}</main>`;
+    h=`<main class="home" style="--bs:100%">${hbar()}${teams}<div class="box">`+(me?`<h2>En attente : ${S.players.length} joueur${S.players.length>1?'s':''} sur ${S.max}</h2>${full?'<button class="big" data-a="start">Lancer la partie</button>':`<p>${S.pub?'Votre partie est <b>publique</b> : elle s’affiche sur l’accueil. Vous pouvez aussi envoyer le lien.':'Votre partie est <b>privée</b> : seules les personnes à qui vous envoyez ce lien peuvent la rejoindre.'}${S.pub?' Elle démarre toute seule quand elle est complète.':''}</p><div class="link">${esc(location.href)}</div><button class="big" data-a="share">${navigator.share?'Partager le lien':'Copier le lien'}</button>`}<button class="big alt" data-a="leave">Quitter la salle</button>`
+      :full?'<h2>Cette partie est complète</h2><a class="big alt cen" href="#">Retour à l’accueil</a>':`<h2>${S.players.length?`Rejoindre la partie de ${esc(S.players[0].name)}`:'Rejoindre la partie'}</h2><label class="ch"><b>Votre prénom</b><input id="nm" maxlength="20" autocomplete="given-name" value="${esc(nm)}"></label>${[0,1].map(t=>`<button class="big" data-join="${t}" ${S.max&&S.players.filter(p=>p.team===t).length>=S.max/2?'disabled':''} style="background:${S.col[t]};color:${fg(S.col[t])}">Équipe ${tn(t)}</button>`).join('')}`)+`</div>${errs}</main>`;
     $('#app').innerHTML=h;
     if(foc&&$('#nm')){const n=$('#nm');n.focus();n.setSelectionRange(n.value.length,n.value.length)}
     return;
@@ -516,6 +546,8 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
   const d=t.dataset,me=S&&S.players.find(p=>p.mine);
   if(d.n){cn=+d.n;renderHome()}
+  else if(d.adv){adv=d.adv;err='';LS.set('ds_adv',adv);renderHome()}
+  else if(d.vis){vis=d.vis;LS.set('ds_vis',vis);renderHome()}
   else if(d.c){const[a,b]=d.c.split(':').map(Number);if(cc[1-a]===b)cc[1-a]=cc[a];cc[a]=b;renderHome()}
   else if(d.join){const nm=$('#nm').value.trim();if(!nm){err='Entrez votre prénom';render(true);return}LS.set('ds_nom',nm);act('join',{name:nm,team:d.join})}
   else if(d.card){const on=sel===d.card&&selI===+d.i;sel=on?null:d.card;selI=+d.i;err='';render(true)}
@@ -531,12 +563,15 @@ document.addEventListener('click',async e=>{
   else if(d.a==='mute'){mute=!mute;LS.set('ds_mute',mute?'1':'0');render(true)}
   else if(d.a==='solo')newSolo();
   else if(d.a==='resume')location.hash='#solo';
-  else if(d.a==='new'){t.disabled=true;t.textContent='Connexion au serveur…';
-    try{const j=await NET.create({n:cn,col:cc.map(i=>PAL[i][0])});err='';location.hash='#r/'+j}catch{err='Serveur en ligne injoignable. Réessayez dans un instant.';if(mode==='home')renderHome()}}
+  else if(d.a==='new'){
+    nom=$('#nom').value.trim();if(!nom){err='Entrez votre prénom';renderHome();$('#nom').focus();return}
+    LS.set('ds_nom',nom);t.disabled=true;t.textContent='Création…';note='';
+    try{const j=await NET.create({n:cn,col:cc.map(i=>PAL[i][0]),pub:vis==='pub',name:nom});err='';LS.set('ds_'+j.id,j.token);remember(j.id);location.hash='#r/'+j.id}
+    catch{err='Serveur en ligne injoignable. Réessayez dans un instant.';if(mode==='home')renderHome()}}
   else if(d.a==='share'){
     try{if(navigator.share)await navigator.share({title:'Double Série',url:location.href});else{await navigator.clipboard.writeText(location.href);t.textContent='Lien copié'}}catch{}}
   else if(d.a==='dead')act('dead',{card:sel});
-  else if(d.a==='start'||d.a==='rematch')act(d.a);
+  else if(['start','rematch','leave'].includes(d.a))act(d.a);
 });
 function snd(k,w=0){
   if(mute)return;

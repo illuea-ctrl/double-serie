@@ -19,7 +19,8 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.r
 const rnd = n => [...globalThis.crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, '0')).join('');
 const fail = m => { throw new Error(m); };
 
-const newRoom = (id, max, col) => ({ id, max, col, players: [], started: false, chips: Array(100).fill(null), lock: Array(100).fill(false),
+// pub : partie publique, affichée sur l'accueil tant qu'elle attend des joueurs
+const newRoom = (id, max, col, pub = false) => ({ id, max, col, pub, players: [], started: false, chips: Array(100).fill(null), lock: Array(100).fill(false),
   deck: [], discard: [], hands: {}, order: [], turn: 0, seq: [0, 0], winner: null, last: null, log: [], deadUsed: false, upd: Date.now() });
 
 // r peut être une salle complète ou la vue reçue par un joueur
@@ -91,7 +92,13 @@ const actions = {
     if (!name || (team !== 0 && team !== 1)) fail('Nom ou équipe invalide');
     if (r.players.length >= (r.max || 10) || r.players.filter(p => p.team === team).length >= (r.max || 10) / 2) fail('Équipe complète');
     const p = { id: rnd(3), token: rnd(12), name, team };
-    r.players.push(p); return p.token;
+    r.players.push(p);
+    if (r.pub && r.players.length === r.max) actions.start(r); // partie publique : démarre dès qu'elle est complète
+    return p.token;
+  },
+  leave(r, b, p) {
+    if (r.started) fail('La partie a déjà commencé');
+    r.players = r.players.filter(x => x !== p);
   },
   start(r) {
     const n = r.players.length, ts = [0, 1].map(t => r.players.filter(p => p.team === t));
@@ -152,7 +159,7 @@ function valid(r) {
   try {
     return hex(r.id) && [2, 4, 6, 8, 10].includes(r.max) && r.col.length === 2 && r.col.every(c => str(c, /^#[0-9a-f]{6}$/i))
       && Array.isArray(r.players) && r.players.length <= r.max && r.players.every(p => hex(p.id) && hex(p.token) && name(p.name) && int(p.team, 0, 1))
-      && typeof r.started === 'boolean' && typeof r.deadUsed === 'boolean' && (r.winner === null || int(r.winner, 0, 1))
+      && (r.pub === undefined || typeof r.pub === 'boolean') && typeof r.started === 'boolean' && typeof r.deadUsed === 'boolean' && (r.winner === null || int(r.winner, 0, 1))
       && r.chips.length === 100 && r.chips.every(x => x === null || int(x, 0, 1)) && r.lock.length === 100 && r.lock.every(x => typeof x === 'boolean')
       && cards(r.deck) && cards(r.discard) && Object.values(r.hands).every(cards) && r.seq.length === 2 && r.seq.every(x => int(x, 0, 9))
       && Array.isArray(r.order) && r.order.length === (r.started ? r.max : 0) && r.order.every(t => r.hands[t] && r.players.some(p => p.token === t)) && int(r.turn, 0, 9)
@@ -162,7 +169,7 @@ function valid(r) {
 
 const view = (r, tok) => {
   const me = r.players.find(p => p.token === tok), cur = current(r);
-  return { id: r.id, max: r.max, col: r.col, started: r.started, chips: r.chips, lock: r.lock, seq: r.seq, winner: r.winner, last: r.last, log: r.log || [],
+  return { id: r.id, max: r.max, col: r.col, pub: !!r.pub, started: r.started, chips: r.chips, lock: r.lock, seq: r.seq, winner: r.winner, last: r.last, log: r.log || [],
     deadUsed: r.deadUsed, deck: r.deck.length, turn: cur ? cur.id : null, hand: me ? (r.hands[tok] || []) : [],
     players: r.players.map(p => ({ id: p.id, name: p.name, team: p.team, n: (r.hands[p.token] || []).length, mine: p.token === tok })) };
 };

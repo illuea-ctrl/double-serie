@@ -1,6 +1,6 @@
 // Double Série : serveur sans dépendance. Les salles sont sauvegardées dans DATA_DIR/rooms.json
 const http = require('http'), fs = require('fs'), path = require('path');
-const { newRoom, apply, view, settle, rnd } = require('./game.js');
+const { newRoom, actions, apply, view, settle, rnd } = require('./game.js');
 const DIR = process.env.DATA_DIR || '/data', FILE = path.join(DIR, 'rooms.json');
 const rooms = Object.create(null); // sans prototype : /api/constructor ne doit pas être pris pour une salle
 if (fs.existsSync(FILE)) {
@@ -36,13 +36,15 @@ function handle(req, res) {
       let n = 4, col = ['#24418f', '#9acd32'];
       if ([2, 4, 6, 8, 10].includes(+j.n)) n = +j.n;
       if (Array.isArray(j.col) && j.col.length === 2 && j.col.every(c => /^#[0-9a-f]{6}$/i.test(c)) && j.col[0] !== j.col[1]) col = j.col;
-      const id = rnd(3); rooms[id] = newRoom(id, n, col); save(); send(res, 200, { id });
+      const id = rnd(8), r = newRoom(id, n, col, j.pub === true), token = actions.join(r, { name: j.name, team: 0 });
+      rooms[id] = r; save(); send(res, 200, { id, token });
     });
   }
   if (req.method === 'GET' && parts[1] === 'rooms') {
-    const list = Object.values(rooms).filter(x => x.players.length || Date.now() - (x.upd || 0) < 36e5)
-      .sort((a, b) => (b.upd || 0) - (a.upd || 0))
-      .map(x => ({ id: x.id, max: x.max, n: x.players.length, started: x.started, winner: x.winner }));
+    // Seulement les parties publiques qui attendent des joueurs : une partie privée n'est connue que par son lien
+    const list = Object.values(rooms).filter(x => x.pub && !x.started && x.players.length && Date.now() - x.upd < 864e5)
+      .sort((a, b) => b.upd - a.upd).slice(0, 20)
+      .map(x => ({ id: x.id, max: x.max, n: x.players.length, nom: x.players[0].name, t: x.upd }));
     return send(res, 200, list);
   }
   const r = rooms[parts[1]];
